@@ -7,7 +7,23 @@
 //   - Rim is intentionally omitted (open inner bead seat)
 //   - Structured Transfinite + Recombine + Extrude meshing guarantees
 //     100% hexahedral 3D elements and 100% quadrilateral 2D elements
+//
+// Command-line parameters (gmsh -setnumber <name> <value>):
+//   scale       Multiplier applied to all node coordinates on export
+//               (geometry is built in mm; 0.001 -> metres). Default 1.0
+//   elem_order  1 = 8-node hex / 4-node quad, 2 = 27-node hex / 9-node quad.
+//               Default 1
+//   N_pitch     Number of tread pitches around the circumference. Default 30
+// Example:
+//   gmsh tire.geo -3 -setnumber scale 0.001 -setnumber elem_order 2 \
+//        -format msh2 -o tire.msh
 // ============================================================================
+
+DefineConstant[
+  scale      = {1.0, Name "Parameters/Scale factor"},
+  elem_order = {1,   Choices{1, 2}, Name "Parameters/Element order"},
+  N_pitch    = {30,  Name "Parameters/Number of tread pitches"}
+];
 
 // --- Geometry Parameters (mm) ---
 R_bead      = 203.0;   // Inner bead mounting radius (16" rim seat = 406 mm dia)
@@ -39,7 +55,6 @@ z_top[]  = {-80.0, -50.8, -40.2, -18.8,  -9.2,  9.2, 18.8, 40.2, 50.8, 80.0};
 z_in_scale = 78.0 / 84.0;
 
 // Tread pattern around circumference
-N_pitch = 30;                  // Number of repeating tread pitches around 360 deg
 dTheta  = 2.0 * Pi / N_pitch;  // Angular span of one pitch
 
 // --- Mesh Density Parameters ---
@@ -55,6 +70,11 @@ n_crown_z[] = {6, 2, 5, 2, 4, 2, 5, 2, 6};
 // Enforce recombination globally as an extra safeguard
 Mesh.RecombineAll = 1;
 Mesh.RecombinationAlgorithm = 2;
+
+// Output scaling and element order (see parameters at the top)
+Mesh.ScalingFactor         = scale;
+Mesh.ElementOrder          = elem_order;
+Mesh.SecondOrderIncomplete = 0;   // complete 27-node hex / 9-node quad
 
 // ============================================================================
 // Helper: Crown radial profiles as a function of axial position z
@@ -337,6 +357,11 @@ surf_inner[]      = {};
 
 theta = 0.0;
 
+// Merge duplicate entities once per angular sub-step instead of after every
+// Extrude call (much faster; the default auto-coherence made the full
+// 30-pitch model take over an hour to build)
+Geometry.AutoCoherence = 0;
+
 For p In {1:N_pitch}
   For sg In {0:8}
     ang  = seg_frac[sg] * dTheta;
@@ -454,6 +479,10 @@ For p In {1:N_pitch}
     EndFor
 
     theta += ang;
+
+    // Merge the lateral faces shared by neighbouring extrusions. In the last
+    // sub-step this also closes the 360-degree seam onto the theta = 0 faces.
+    Coherence;
   EndFor
 EndFor
 
