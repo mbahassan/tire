@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=$(jq -r '.tool_input.file_path // .tool_response.filePath'); case \"$f\" in */tire.geo) t=$(mktemp --suffix=.geo_unrolled); msgs=$(cd \"$(dirname \"$f\")\" && gmsh tire.geo -0 -setnumber N_pitch 4 -o \"$t\" 2>&1 | grep -E 'Warning|Error' | head -20); rm -f \"$t\"; if [ -n \"$msgs\" ]; then printf 'gmsh parse check of tire.geo (N_pitch 4):\\n%s\\n' \"$msgs\" >&2; exit 2; fi;; esac; exit 0",
+            "timeout": 60,
+            "statusMessage": "gmsh parse check of tire.geo..."
+          }
+        ]
+      }
+    ]
+  }
+}
