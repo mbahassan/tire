@@ -1,6 +1,4 @@
-I can't create files from here, but this draft is ready to save as `/home/iqraa/CAD/gmsh/tire/.claude/skills/tire-mesh/SKILL.md`. It only uses facts we've already established in this conversation.
 
-```markdown
 ---
 name: tire-mesh
 description: Work on tire.geo, the parametric all-hex/all-quad gmsh tire mesh (205/55R16-like, no rim) that is meshed for oomph-lib finite-element analysis of a rotating, vertically loaded tire. Use when editing geometry or mesh parameters, scaling, meshing, checking mesh quality, or exporting for oomph-lib.
@@ -47,15 +45,4 @@ description: Work on tire.geo, the parametric all-hex/all-quad gmsh tire mesh (2
 - Don't read all of tire.geo. Use the file map above.
 - Make small changes with Edit, never rewrite the whole file.
 - Mesh with a reduced N_pitch first, and do a full 30-pitch run only for final checks.
-```
 
-**What to add to make it more useful:**
-
-1. **The oomph-lib side.** Which reader or format you use (msh2 converted to a custom mesh class?), the element type (8-node `QElement<3,2>` or 27-node `QElement<3,3>`; for nearly incompressible rubber this choice determines whether you need `Mesh.ElementOrder 2`), and how the physical group IDs map to boundary numbers in your driver.
-2. **The scale-factor convention, once it exists.** For example, `scale` exposed via `DefineConstant` plus `Mesh.ScalingFactor`, and the command line to set it.
-3. **Known pitfalls, as you discover them.** The most likely is the 360° seam: whether the last extruded surface merges with the theta=0 surface or leaves duplicate nodes, which oomph-lib would treat as a cut. The meshing check that's currently running should settle that.
-4. **A check script**, for example `scripts/check_mesh.sh` (gitignored if `.py`), that runs gmsh and greps for element counts, element types, and quality warnings. The skill can then just say "run X" instead of reasoning it out each time.
-5. **Expected baseline numbers**: node and element counts and minimum quality at default parameters, so a regression is visible at a glance.
-6. **A pointer to the oomph-lib driver code**, if it lives in another repo, with its path.
-
-Fill in items 1–3 after the current mesh check finishes, because they depend on its result.
